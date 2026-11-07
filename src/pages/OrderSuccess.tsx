@@ -1,6 +1,7 @@
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import { ArrowLeft, MessageCircle, Printer, ShoppingBasket } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Logo } from '../components/brand/Logo';
@@ -24,6 +25,97 @@ function whatsappMessage(o: Order): string {
     '',
     `Total: ${o.totals.boxes} boxes · ${fmtInt(o.totals.packets)} pkts · ${fmtCbm(o.totals.cbm)} CBM · ${fmtKg(o.totals.kg)} kg`,
   ].join('\n');
+}
+
+function svgToPngDataUrl(svg: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 800;
+      canvas.height = 288;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        reject(new Error('Could not prepare the PDF logo.'));
+        return;
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    image.onerror = () => reject(new Error('Could not load the PDF logo.'));
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
+}
+
+async function downloadOrderPdf(order: Order) {
+  const pdf = new jsPDF();
+  const left = 18;
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  let y = 22;
+  const logoSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 72">
+      <path d="M3 3 H197 V50 L100 68 L3 50 Z" fill="#E2001A" stroke="#FFE500" stroke-width="3" stroke-linejoin="miter"/>
+      <text x="100" y="23" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="15" letter-spacing="12" fill="#1a0a0a"><tspan dx="6">MATARA</tspan></text>
+      <text x="100" y="49" text-anchor="middle" font-family="Georgia, serif" font-weight="800" font-size="29" letter-spacing="1.5" fill="#FFE500">FREELAN</text>
+    </svg>
+  `;
+
+  pdf.setFillColor(217, 4, 41);
+  pdf.rect(0, 0, pageWidth, 10, 'F');
+  const logoPng = await svgToPngDataUrl(logoSvg);
+  pdf.addImage(logoPng, 'PNG', left, 15, 58, 21);
+  y = 47;
+  pdf.setTextColor(70, 4, 16);
+  pdf.setFontSize(16);
+  pdf.text('Order summary', left, y);
+  y += 8;
+  pdf.setFontSize(10);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setTextColor(70, 4, 16);
+  pdf.text(`Reference: ${order.ref}`, left, y);
+  pdf.text(`Date: ${fmtDateTime(order.createdAt)}`, left + 78, y);
+  y += 6;
+  pdf.text(`Customer: ${order.customer.name}`, left, y);
+  if (order.customer.company) pdf.text(`Company: ${order.customer.company}`, left + 78, y);
+  y += 6;
+  pdf.text(`Phone: ${order.customer.phone}`, left, y);
+  y += 12;
+
+  pdf.setFillColor(74, 4, 16);
+  pdf.rect(left, y - 5, pageWidth - left * 2, 8, 'F');
+  pdf.setTextColor(255, 248, 236);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text('Item', left + 2, y);
+  pdf.text('Pack', left + 82, y);
+  pdf.text('Boxes', left + 125, y);
+  pdf.text('Kg', left + 155, y);
+  y += 9;
+  pdf.setFont('helvetica', 'normal');
+  pdf.setTextColor(29, 10, 12);
+
+  for (const line of order.items) {
+    if (y > 270) {
+      pdf.addPage();
+      y = 20;
+    }
+    const item = `${line.name} ${line.weight}`.slice(0, 38);
+    pdf.text(item, left + 2, y);
+    pdf.text((line.packType ?? '—').slice(0, 19), left + 82, y);
+    pdf.text(String(line.boxes), left + 128, y);
+    pdf.text(fmtKg(line.kg), left + 155, y);
+    pdf.setDrawColor(225, 225, 225);
+    pdf.line(left, y + 3, pageWidth - left, y + 3);
+    y += 8;
+  }
+
+  y += 8;
+  pdf.setFont('helvetica', 'bold');
+  pdf.text(`Totals: ${order.totals.boxes} boxes · ${fmtInt(order.totals.packets)} packets · ${fmtCbm(order.totals.cbm)} CBM · ${fmtKg(order.totals.kg)} kg`, left, y);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(9);
+  pdf.setTextColor(90, 90, 90);
+  pdf.text(`${company.name} · ${company.address.oneLine}`, left, 285);
+  pdf.save(`freelan-order-${order.ref}.pdf`);
 }
 
 function burst() {
@@ -173,8 +265,11 @@ export default function OrderSuccess() {
         </article>
 
         <div className="no-print mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-          <button type="button" onClick={() => window.print()} className="focus-dark inline-flex items-center justify-center gap-2 rounded-full bg-maroon px-6 py-3.5 font-bold text-cream hover:bg-maroon-900">
-            <Printer className="size-5" aria-hidden="true" /> Download PDF / print
+          <button type="button" onClick={() => void downloadOrderPdf(order)} className="focus-dark inline-flex items-center justify-center gap-2 rounded-full bg-maroon px-6 py-3.5 font-bold text-cream hover:bg-maroon-900">
+            <Printer className="size-5" aria-hidden="true" /> Download PDF
+          </button>
+          <button type="button" onClick={() => window.print()} className="focus-dark inline-flex items-center justify-center gap-2 rounded-full border-2 border-maroon px-6 py-3.5 font-bold text-maroon hover:bg-maroon/5">
+            <Printer className="size-5" aria-hidden="true" /> Print
           </button>
           <a
             href={whatsappLink(whatsappMessage(order))}
