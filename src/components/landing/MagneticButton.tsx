@@ -14,7 +14,7 @@ interface Props {
   ariaLabel?: string;
 }
 
-/** Big CTA that leans toward the cursor, with a shine sweep and a pulsing ring. */
+/** Big CTA that leans toward the cursor and uses a subtle shine sweep. */
 export function MagneticButton({ children, onClick, className, strength = 0.35, variant = 'turmeric', size = 'lg', ariaLabel }: Props) {
   const ref = useRef<HTMLButtonElement>(null);
   const reduce = usePrefersReducedMotion();
@@ -57,7 +57,6 @@ export function MagneticButton({ children, onClick, className, strength = 0.35, 
         className,
       )}
     >
-      <span aria-hidden="true" className={cn('absolute inset-0 -z-10 rounded-full animate-pulse-ring', variant === 'turmeric' ? 'bg-turmeric' : 'bg-chilli')} />
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
         <span className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent animate-shine" />
       </span>
