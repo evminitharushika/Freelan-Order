@@ -1,9 +1,8 @@
-import { Edit2, Loader2, Package, PackagePlus, Power, PowerOff, Trash2, X } from 'lucide-react';
+import { Edit2, Loader2, Package, PackagePlus, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '../../components/ui/Modal';
 import { useToast } from '../../components/ui/Toast';
 import { CATEGORIES } from '../../data/catalog';
-import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/format';
 import { PACK_TYPES, type PackType } from '../../lib/types';
 import { type AdminProduct, type ProductInput, productService } from '../../services/productService';
@@ -208,7 +207,6 @@ function ProductForm({
 
 export default function Products() {
   const toast = useToast();
-  const { user } = useAuth();
   const [products, setProducts] = useState<AdminProduct[] | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);

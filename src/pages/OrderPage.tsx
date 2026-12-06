@@ -212,7 +212,7 @@ export default function OrderPage() {
                   )}
                 >
                   {c.name === 'Appertizers' ? 'Appetizers' : c.name}
-                  <span className={cn('tabular text-xs', active ? 'text-maroon/50' : 'text-cream/40')}>{'count' in c ? c.count : ALL_PRODUCTS.filter(p => p.category === c.name).length}</span>
+                  <span className={cn('tabular text-xs', active ? 'text-maroon/50' : 'text-cream/40')}>{c.slug === 'all' ? ALL_PRODUCTS.length : ALL_PRODUCTS.filter((p) => p.category === c.name).length}</span>
                   {picked > 0 && <span className="tabular grid min-w-5 place-items-center rounded-full bg-turmeric px-1 text-[0.65rem] text-maroon">{picked}</span>}
                 </button>
               );
